@@ -1,0 +1,75 @@
+// Package usecase is the application layer of the product service: catalog
+// management and stock reservation, expressed against interfaces so the
+// storage technology stays swappable.
+package usecase
+
+import (
+	"context"
+	"log/slog"
+
+	"github.com/safyan-dev/order-management-microservice/internal/product/domain"
+)
+
+// ProductRepository is the persistence port.
+type ProductRepository interface {
+	Create(ctx context.Context, p *domain.Product) error
+	List(ctx context.Context) ([]domain.Product, error)
+	GetByID(ctx context.Context, id string) (*domain.Product, error)
+	// ReserveStock atomically decrements stock for every item or nothing
+	// at all. Implementations must return domain.ErrInsufficientStock when
+	// any quantity exceeds availability.
+	ReserveStock(ctx context.Context, items []domain.OrderItem) error
+}
+
+// UseCase owns the product business flows.
+type UseCase struct {
+	repo ProductRepository
+	log  *slog.Logger
+}
+
+// NewUseCase constructs the application layer.
+func NewUseCase(repo ProductRepository, log *slog.Logger) *UseCase {
+	return &UseCase{repo: repo, log: log}
+}
+
+// Create adds a product to the catalog and returns its id.
+func (uc *UseCase) Create(ctx context.Context, name string, priceCents int64, stockQty int32) (string, error) {
+	p := &domain.Product{Name: name, PriceCents: priceCents, StockQty: stockQty}
+	if err := p.Validate(); err != nil {
+		return "", err
+	}
+	if err := uc.repo.Create(ctx, p); err != nil {
+		return "", err
+	}
+	uc.log.Info("product created", "product_id", p.ID, "name", p.Name)
+	return p.ID, nil
+}
+
+// List returns the whole catalog.
+func (uc *UseCase) List(ctx context.Context) ([]domain.Product, error) {
+	return uc.repo.List(ctx)
+}
+
+// Get returns one product by id.
+func (uc *UseCase) Get(ctx context.Context, id string) (*domain.Product, error) {
+	return uc.repo.GetByID(ctx, id)
+}
+
+// Reserve locks stock for an order. The usecase performs the cheap
+// structural checks here and delegates the atomic decrement to the
+// repository, which is the only place that can make it transactional.
+func (uc *UseCase) Reserve(ctx context.Context, items []domain.OrderItem) error {
+	if len(items) == 0 {
+		return domain.ErrInvalidReservation
+	}
+	for _, it := range items {
+		if it.Quantity <= 0 {
+			return domain.ErrInvalidReservation
+		}
+	}
+	if err := uc.repo.ReserveStock(ctx, items); err != nil {
+		return err
+	}
+	uc.log.Info("stock reserved", "items", len(items))
+	return nil
+}
