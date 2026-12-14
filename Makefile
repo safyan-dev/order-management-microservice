@@ -13,6 +13,7 @@ all: build
 ## proto: generate Go code from protobuf definitions (requires protoc + go plugins)
 .PHONY: proto
 proto:
+	@mkdir -p $(GEN_DIR)
 	@protoc \
 		--proto_path=$(PROTO_DIR) \
 		--go_out=$(GEN_DIR) --go_opt=paths=source_relative \
