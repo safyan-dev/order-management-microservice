@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# commit-msg hook: enforce Conventional Commits.
+#
+# Accepted shape:
+#   <type>[(optional scope)][!]: <description>
+#
+# Types: feat fix docs style refactor perf test build ci chore revert
+# Description must be non-empty, lowercase-friendly, no trailing period.
+set -euo pipefail
+
+MSG_FILE="$1"
+HEADER=$(head -1 "$MSG_FILE")
+
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+
+if ! echo "$HEADER" | grep -Eq "$PATTERN"; then
+  cat <<EOF >&2
+commit rejected: "$HEADER"
+
+Conventional Commits format required:
+  <type>(scope)?: <description>
+
+Types: feat fix docs style refactor perf test build ci chore revert
+Examples:
+  feat(order): publish order.created event after successful checkout
+  fix(auth): reject expired tokens instead of returning claims
+  docs: add architecture diagram
+
+To bypass (rarely, e.g. merge commits): git commit --no-verify
+EOF
+  exit 1
+fi

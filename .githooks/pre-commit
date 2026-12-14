@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# pre-commit hook: keep committed Go code formatted and compiling.
+# Unit tests are fast enough to gate the commit; integration tests (which
+# need Docker) are NOT run here — run `make test` for those.
+set -euo pipefail
+
+# Prefer the Go binary from PATH; allow override via GO=/path/to/go.
+# (Machines that keep several Go installs benefit from GO= in the env.)
+GO=${GO:-go}
+
+BAD=$(gofmt -l . 2>/dev/null | grep -v '^gen/' || true)
+if [ -n "$BAD" ]; then
+  echo "commit rejected: gofmt needed on:" >&2
+  echo "$BAD" >&2
+  echo "run: gofmt -w ." >&2
+  exit 1
+fi
+
+$GO build ./... >/dev/null
+
+# Fast tests only (-short skips testcontainers suites). Fail the commit on
+# any failing package; ignore the "no test files" markers.
+TEST_OUT=$($GO test -short ./... 2>&1) || {
+  echo "$TEST_OUT" | grep -v "no test files" >&2 || true
+  echo "commit rejected: tests failed" >&2
+  exit 1
+}
