@@ -482,7 +482,7 @@ const file_order_v1_order_proto_rawDesc = "" +
 	"\fOrderService\x12J\n" +
 	"\vCreateOrder\x12\x1c.order.v1.CreateOrderRequest\x1a\x1d.order.v1.CreateOrderResponse\x12A\n" +
 	"\bGetOrder\x12\x19.order.v1.GetOrderRequest\x1a\x1a.order.v1.GetOrderResponse\x12Y\n" +
-	"\x10ListOrdersByUser\x12!.order.v1.ListOrdersByUserRequest\x1a\".order.v1.ListOrdersByUserResponseB?Z=github.com/safyanyaqoob/order-management/gen/order/v1;orderv1b\x06proto3"
+	"\x10ListOrdersByUser\x12!.order.v1.ListOrdersByUserRequest\x1a\".order.v1.ListOrdersByUserResponseBJZHgithub.com/safyan-dev/order-management-microservice/gen/order/v1;orderv1b\x06proto3"
 
 var (
 	file_order_v1_order_proto_rawDescOnce sync.Once

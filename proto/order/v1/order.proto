@@ -4,7 +4,7 @@ package order.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/safyanyaqoob/order-management/gen/order/v1;orderv1";
+option go_package = "github.com/safyan-dev/order-management-microservice/gen/order/v1;orderv1";
 
 // OrderService owns order lifecycle. The gateway calls it on behalf of the
 // authenticated user. CreateOrder synchronously verifies the user and

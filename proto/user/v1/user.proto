@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package user.v1;
 
-option go_package = "github.com/safyanyaqoob/order-management/gen/user/v1;userv1";
+option go_package = "github.com/safyan-dev/order-management-microservice/gen/user/v1;userv1";
 
 // UserService handles account lifecycle: registration, authentication and
 // user lookup. The gateway calls it for auth endpoints; the order service
