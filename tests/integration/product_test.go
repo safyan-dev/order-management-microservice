@@ -138,7 +138,7 @@ func TestProductFlow(t *testing.T) {
 	//    leaves ALL untouched stock unchanged — the atomicity guarantee.
 	_, err = client.ReserveStock(ctx, &productv1.ReserveStockRequest{
 		Items: []*productv1.OrderItem{
-			{ProductId: p1.GetId(), Quantity: 1}, // would fit
+			{ProductId: p1.GetId(), Quantity: 1},  // would fit
 			{ProductId: p2.GetId(), Quantity: 99}, // exceeds stock
 		},
 	})

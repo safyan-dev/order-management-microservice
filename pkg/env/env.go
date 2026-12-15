@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -29,6 +30,22 @@ func Int(key string, def int) int {
 		return def
 	}
 	return n
+}
+
+// Strings returns the environment variable named key split on commas —
+// the convention for list values like broker addresses — or def when unset.
+func Strings(key string, def []string) []string {
+	v, ok := os.LookupEnv(key)
+	if !ok {
+		return def
+	}
+	var out []string
+	for _, part := range strings.Split(v, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // Duration returns the environment variable named key parsed as a Go

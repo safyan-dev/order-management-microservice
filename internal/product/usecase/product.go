@@ -17,8 +17,9 @@ type ProductRepository interface {
 	GetByID(ctx context.Context, id string) (*domain.Product, error)
 	// ReserveStock atomically decrements stock for every item or nothing
 	// at all. Implementations must return domain.ErrInsufficientStock when
-	// any quantity exceeds availability.
-	ReserveStock(ctx context.Context, items []domain.OrderItem) error
+	// any quantity exceeds availability, and describe what was reserved
+	// so callers can price their order lines.
+	ReserveStock(ctx context.Context, items []domain.OrderItem) ([]domain.ReservedItem, error)
 }
 
 // UseCase owns the product business flows.
@@ -55,21 +56,23 @@ func (uc *UseCase) Get(ctx context.Context, id string) (*domain.Product, error) 
 	return uc.repo.GetByID(ctx, id)
 }
 
-// Reserve locks stock for an order. The usecase performs the cheap
+// Reserve locks stock for an order and returns what was reserved, so the
+// caller can price its order lines. The usecase performs the cheap
 // structural checks here and delegates the atomic decrement to the
 // repository, which is the only place that can make it transactional.
-func (uc *UseCase) Reserve(ctx context.Context, items []domain.OrderItem) error {
+func (uc *UseCase) Reserve(ctx context.Context, items []domain.OrderItem) ([]domain.ReservedItem, error) {
 	if len(items) == 0 {
-		return domain.ErrInvalidReservation
+		return nil, domain.ErrInvalidReservation
 	}
 	for _, it := range items {
 		if it.Quantity <= 0 {
-			return domain.ErrInvalidReservation
+			return nil, domain.ErrInvalidReservation
 		}
 	}
-	if err := uc.repo.ReserveStock(ctx, items); err != nil {
-		return err
+	reserved, err := uc.repo.ReserveStock(ctx, items)
+	if err != nil {
+		return nil, err
 	}
-	uc.log.Info("stock reserved", "items", len(items))
-	return nil
+	uc.log.Info("stock reserved", "items", len(reserved))
+	return reserved, nil
 }

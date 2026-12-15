@@ -413,6 +413,68 @@ func (x *OrderItem) GetQuantity() int32 {
 	return 0
 }
 
+// ReservedItem echoes what was reserved, with the data the caller needs to
+// build the order line: name and unit price at reservation time.
+type ReservedItem struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ProductId      string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	ProductName    string                 `protobuf:"bytes,2,opt,name=product_name,json=productName,proto3" json:"product_name,omitempty"`
+	UnitPriceCents int64                  `protobuf:"varint,3,opt,name=unit_price_cents,json=unitPriceCents,proto3" json:"unit_price_cents,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ReservedItem) Reset() {
+	*x = ReservedItem{}
+	mi := &file_product_v1_product_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReservedItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReservedItem) ProtoMessage() {}
+
+func (x *ReservedItem) ProtoReflect() protoreflect.Message {
+	mi := &file_product_v1_product_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReservedItem.ProtoReflect.Descriptor instead.
+func (*ReservedItem) Descriptor() ([]byte, []int) {
+	return file_product_v1_product_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ReservedItem) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *ReservedItem) GetProductName() string {
+	if x != nil {
+		return x.ProductName
+	}
+	return ""
+}
+
+func (x *ReservedItem) GetUnitPriceCents() int64 {
+	if x != nil {
+		return x.UnitPriceCents
+	}
+	return 0
+}
+
 // ReserveStock decreases stock for all items in one database transaction.
 // If any item has insufficient stock, nothing is decreased and the RPC fails
 // with ResourceExhausted, carrying the offending product id in the message.
@@ -425,7 +487,7 @@ type ReserveStockRequest struct {
 
 func (x *ReserveStockRequest) Reset() {
 	*x = ReserveStockRequest{}
-	mi := &file_product_v1_product_proto_msgTypes[8]
+	mi := &file_product_v1_product_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -437,7 +499,7 @@ func (x *ReserveStockRequest) String() string {
 func (*ReserveStockRequest) ProtoMessage() {}
 
 func (x *ReserveStockRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_product_v1_product_proto_msgTypes[8]
+	mi := &file_product_v1_product_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -450,7 +512,7 @@ func (x *ReserveStockRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReserveStockRequest.ProtoReflect.Descriptor instead.
 func (*ReserveStockRequest) Descriptor() ([]byte, []int) {
-	return file_product_v1_product_proto_rawDescGZIP(), []int{8}
+	return file_product_v1_product_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReserveStockRequest) GetItems() []*OrderItem {
@@ -463,14 +525,14 @@ func (x *ReserveStockRequest) GetItems() []*OrderItem {
 type ReserveStockResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Stock reserved successfully; quantities are already decremented.
-	Reserved      bool `protobuf:"varint,1,opt,name=reserved,proto3" json:"reserved,omitempty"`
+	Reserved      []*ReservedItem `protobuf:"bytes,1,rep,name=reserved,proto3" json:"reserved,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ReserveStockResponse) Reset() {
 	*x = ReserveStockResponse{}
-	mi := &file_product_v1_product_proto_msgTypes[9]
+	mi := &file_product_v1_product_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -482,7 +544,7 @@ func (x *ReserveStockResponse) String() string {
 func (*ReserveStockResponse) ProtoMessage() {}
 
 func (x *ReserveStockResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_product_v1_product_proto_msgTypes[9]
+	mi := &file_product_v1_product_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -495,14 +557,14 @@ func (x *ReserveStockResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReserveStockResponse.ProtoReflect.Descriptor instead.
 func (*ReserveStockResponse) Descriptor() ([]byte, []int) {
-	return file_product_v1_product_proto_rawDescGZIP(), []int{9}
+	return file_product_v1_product_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *ReserveStockResponse) GetReserved() bool {
+func (x *ReserveStockResponse) GetReserved() []*ReservedItem {
 	if x != nil {
 		return x.Reserved
 	}
-	return false
+	return nil
 }
 
 var File_product_v1_product_proto protoreflect.FileDescriptor
@@ -534,11 +596,16 @@ const file_product_v1_product_proto_rawDesc = "" +
 	"\tOrderItem\x12\x1d\n" +
 	"\n" +
 	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity\"B\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"z\n" +
+	"\fReservedItem\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12!\n" +
+	"\fproduct_name\x18\x02 \x01(\tR\vproductName\x12(\n" +
+	"\x10unit_price_cents\x18\x03 \x01(\x03R\x0eunitPriceCents\"B\n" +
 	"\x13ReserveStockRequest\x12+\n" +
-	"\x05items\x18\x01 \x03(\v2\x15.product.v1.OrderItemR\x05items\"2\n" +
-	"\x14ReserveStockResponse\x12\x1a\n" +
-	"\breserved\x18\x01 \x01(\bR\breserved2\xd9\x02\n" +
+	"\x05items\x18\x01 \x03(\v2\x15.product.v1.OrderItemR\x05items\"L\n" +
+	"\x14ReserveStockResponse\x124\n" +
+	"\breserved\x18\x01 \x03(\v2\x18.product.v1.ReservedItemR\breserved2\xd9\x02\n" +
 	"\x0eProductService\x12T\n" +
 	"\rCreateProduct\x12 .product.v1.CreateProductRequest\x1a!.product.v1.CreateProductResponse\x12Q\n" +
 	"\fListProducts\x12\x1f.product.v1.ListProductsRequest\x1a .product.v1.ListProductsResponse\x12K\n" +
@@ -558,7 +625,7 @@ func file_product_v1_product_proto_rawDescGZIP() []byte {
 	return file_product_v1_product_proto_rawDescData
 }
 
-var file_product_v1_product_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_product_v1_product_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_product_v1_product_proto_goTypes = []any{
 	(*Product)(nil),               // 0: product.v1.Product
 	(*CreateProductRequest)(nil),  // 1: product.v1.CreateProductRequest
@@ -568,26 +635,28 @@ var file_product_v1_product_proto_goTypes = []any{
 	(*GetProductRequest)(nil),     // 5: product.v1.GetProductRequest
 	(*GetProductResponse)(nil),    // 6: product.v1.GetProductResponse
 	(*OrderItem)(nil),             // 7: product.v1.OrderItem
-	(*ReserveStockRequest)(nil),   // 8: product.v1.ReserveStockRequest
-	(*ReserveStockResponse)(nil),  // 9: product.v1.ReserveStockResponse
+	(*ReservedItem)(nil),          // 8: product.v1.ReservedItem
+	(*ReserveStockRequest)(nil),   // 9: product.v1.ReserveStockRequest
+	(*ReserveStockResponse)(nil),  // 10: product.v1.ReserveStockResponse
 }
 var file_product_v1_product_proto_depIdxs = []int32{
-	0, // 0: product.v1.ListProductsResponse.products:type_name -> product.v1.Product
-	0, // 1: product.v1.GetProductResponse.product:type_name -> product.v1.Product
-	7, // 2: product.v1.ReserveStockRequest.items:type_name -> product.v1.OrderItem
-	1, // 3: product.v1.ProductService.CreateProduct:input_type -> product.v1.CreateProductRequest
-	3, // 4: product.v1.ProductService.ListProducts:input_type -> product.v1.ListProductsRequest
-	5, // 5: product.v1.ProductService.GetProduct:input_type -> product.v1.GetProductRequest
-	8, // 6: product.v1.ProductService.ReserveStock:input_type -> product.v1.ReserveStockRequest
-	2, // 7: product.v1.ProductService.CreateProduct:output_type -> product.v1.CreateProductResponse
-	4, // 8: product.v1.ProductService.ListProducts:output_type -> product.v1.ListProductsResponse
-	6, // 9: product.v1.ProductService.GetProduct:output_type -> product.v1.GetProductResponse
-	9, // 10: product.v1.ProductService.ReserveStock:output_type -> product.v1.ReserveStockResponse
-	7, // [7:11] is the sub-list for method output_type
-	3, // [3:7] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	0,  // 0: product.v1.ListProductsResponse.products:type_name -> product.v1.Product
+	0,  // 1: product.v1.GetProductResponse.product:type_name -> product.v1.Product
+	7,  // 2: product.v1.ReserveStockRequest.items:type_name -> product.v1.OrderItem
+	8,  // 3: product.v1.ReserveStockResponse.reserved:type_name -> product.v1.ReservedItem
+	1,  // 4: product.v1.ProductService.CreateProduct:input_type -> product.v1.CreateProductRequest
+	3,  // 5: product.v1.ProductService.ListProducts:input_type -> product.v1.ListProductsRequest
+	5,  // 6: product.v1.ProductService.GetProduct:input_type -> product.v1.GetProductRequest
+	9,  // 7: product.v1.ProductService.ReserveStock:input_type -> product.v1.ReserveStockRequest
+	2,  // 8: product.v1.ProductService.CreateProduct:output_type -> product.v1.CreateProductResponse
+	4,  // 9: product.v1.ProductService.ListProducts:output_type -> product.v1.ListProductsResponse
+	6,  // 10: product.v1.ProductService.GetProduct:output_type -> product.v1.GetProductResponse
+	10, // 11: product.v1.ProductService.ReserveStock:output_type -> product.v1.ReserveStockResponse
+	8,  // [8:12] is the sub-list for method output_type
+	4,  // [4:8] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_product_v1_product_proto_init() }
@@ -601,7 +670,7 @@ func file_product_v1_product_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_product_v1_product_proto_rawDesc), len(file_product_v1_product_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

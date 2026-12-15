@@ -60,7 +60,7 @@ func NewReader(brokers []string, topic, groupID string) *kafka.Reader {
 		Topic:   topic,
 		GroupID: groupID,
 		// How long a fetch may wait for MinBytes worth of data.
-		MaxWait: 5 * time.Second,
+		MaxWait:  5 * time.Second,
 		MinBytes: 1,
 		MaxBytes: 10e6,
 	})

@@ -67,10 +67,19 @@ func (s *Server) ReserveStock(ctx context.Context, req *productv1.ReserveStockRe
 	for i, it := range req.GetItems() {
 		items[i] = domain.OrderItem{ProductID: it.GetProductId(), Quantity: it.GetQuantity()}
 	}
-	if err := s.uc.Reserve(ctx, items); err != nil {
+	reserved, err := s.uc.Reserve(ctx, items)
+	if err != nil {
 		return nil, toStatus(err)
 	}
-	return &productv1.ReserveStockResponse{Reserved: true}, nil
+	out := &productv1.ReserveStockResponse{}
+	for _, r := range reserved {
+		out.Reserved = append(out.Reserved, &productv1.ReservedItem{
+			ProductId:      r.ProductID,
+			ProductName:    r.ProductName,
+			UnitPriceCents: r.UnitPriceCents,
+		})
+	}
+	return out, nil
 }
 
 // toStatus maps domain errors to gRPC codes. Unrecognized errors become

@@ -50,6 +50,14 @@ message OrderItem {
   int32 quantity = 2;
 }
 
+// ReservedItem echoes what was reserved, with the data the caller needs to
+// build the order line: name and unit price at reservation time.
+message ReservedItem {
+  string product_id = 1;
+  string product_name = 2;
+  int64 unit_price_cents = 3;
+}
+
 // ReserveStock decreases stock for all items in one database transaction.
 // If any item has insufficient stock, nothing is decreased and the RPC fails
 // with ResourceExhausted, carrying the offending product id in the message.
@@ -59,5 +67,5 @@ message ReserveStockRequest {
 
 message ReserveStockResponse {
   // Stock reserved successfully; quantities are already decremented.
-  bool reserved = 1;
+  repeated ReservedItem reserved = 1;
 }

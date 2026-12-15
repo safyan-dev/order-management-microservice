@@ -21,6 +21,15 @@ type OrderItem struct {
 	Quantity  int32
 }
 
+// ReservedItem describes one successfully reserved product, with the data
+// the caller needs to build its order line: name and unit price at
+// reservation time.
+type ReservedItem struct {
+	ProductID      string
+	ProductName    string
+	UnitPriceCents int64
+}
+
 // Validate enforces catalog invariants at creation time.
 func (p *Product) Validate() error {
 	if strings.TrimSpace(p.Name) == "" {

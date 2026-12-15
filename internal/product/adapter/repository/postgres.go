@@ -79,10 +79,14 @@ func (r *PostgresRepository) GetByID(ctx context.Context, id string) (*domain.Pr
 //     order, which prevents the classic A-locks-B / B-locks-A deadlock.
 //  2. SELECT ... FOR UPDATE takes row locks, freezing stock while we check.
 //  3. Any shortfall aborts with a rollback: nothing is decremented.
-func (r *PostgresRepository) ReserveStock(ctx context.Context, items []domain.OrderItem) error {
+//
+// On success the reserved details (name, unit price) come back, read from
+// the same locked rows, so the caller can price its order lines without a
+// second round trip.
+func (r *PostgresRepository) ReserveStock(ctx context.Context, items []domain.OrderItem) ([]domain.ReservedItem, error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("begin reserve transaction: %w", err)
+		return nil, fmt.Errorf("begin reserve transaction: %w", err)
 	}
 	defer tx.Rollback() // no-op after commit
 
@@ -99,41 +103,40 @@ func (r *PostgresRepository) ReserveStock(ctx context.Context, items []domain.Or
 
 	// One query, ordered by id: locks every referenced product atomically.
 	rows, err := tx.QueryContext(ctx, `
-		SELECT id, stock_qty FROM products
+		SELECT id, name, price_cents, stock_qty FROM products
 		WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids)
 	if err != nil {
-		return fmt.Errorf("lock products: %w", err)
+		return nil, fmt.Errorf("lock products: %w", err)
 	}
 	defer rows.Close()
 
-	stock := map[string]int32{}
+	stock := map[string]lockedProduct{}
 	for rows.Next() {
-		var id string
-		var qty int32
-		if err := rows.Scan(&id, &qty); err != nil {
-			return fmt.Errorf("scan stock: %w", err)
+		var p lockedProduct
+		if err := rows.Scan(&p.id, &p.name, &p.priceCents, &p.stockQty); err != nil {
+			return nil, fmt.Errorf("scan stock: %w", err)
 		}
-		stock[id] = qty
+		stock[p.id] = p
 	}
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("scan stock: %w", err)
+		return nil, fmt.Errorf("scan stock: %w", err)
 	}
 
 	// Validate against the locked state before writing anything.
 	var missing []string
 	for _, it := range sorted {
-		qty, ok := stock[it.ProductID]
+		p, ok := stock[it.ProductID]
 		if !ok {
 			missing = append(missing, it.ProductID)
 			continue
 		}
-		if qty < it.Quantity {
-			return fmt.Errorf("%w: product %s has %d, need %d",
-				domain.ErrInsufficientStock, it.ProductID, qty, it.Quantity)
+		if p.stockQty < it.Quantity {
+			return nil, fmt.Errorf("%w: product %s has %d, need %d",
+				domain.ErrInsufficientStock, it.ProductID, p.stockQty, it.Quantity)
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("%w: %s", domain.ErrProductNotFound, strings.Join(missing, ", "))
+		return nil, fmt.Errorf("%w: %s", domain.ErrProductNotFound, strings.Join(missing, ", "))
 	}
 
 	for _, it := range sorted {
@@ -141,9 +144,30 @@ func (r *PostgresRepository) ReserveStock(ctx context.Context, items []domain.Or
 			`UPDATE products SET stock_qty = stock_qty - $1 WHERE id = $2`,
 			it.Quantity, it.ProductID,
 		); err != nil {
-			return fmt.Errorf("decrement stock: %w", err)
+			return nil, fmt.Errorf("decrement stock: %w", err)
 		}
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit reservation: %w", err)
+	}
+
+	reserved := make([]domain.ReservedItem, 0, len(sorted))
+	for _, it := range sorted {
+		p := stock[it.ProductID]
+		reserved = append(reserved, domain.ReservedItem{
+			ProductID:      it.ProductID,
+			ProductName:    p.name,
+			UnitPriceCents: p.priceCents,
+		})
+	}
+	return reserved, nil
+}
+
+// lockedProduct mirrors one row taken under FOR UPDATE.
+type lockedProduct struct {
+	id         string
+	name       string
+	priceCents int64
+	stockQty   int32
 }

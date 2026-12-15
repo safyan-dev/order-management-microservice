@@ -27,10 +27,10 @@ type UserRepository interface {
 
 // UseCase wires the ports together and owns the business flows.
 type UseCase struct {
-	repo    UserRepository
-	secret  string
+	repo     UserRepository
+	secret   string
 	tokenTTL time.Duration
-	log     *slog.Logger
+	log      *slog.Logger
 }
 
 // NewUseCase constructs the application layer. Dependencies are interfaces,
